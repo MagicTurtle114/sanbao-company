@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>總公司中控台（第一版）</title>
+<!-- 總公司駕駛艙中控台第一版。七區不可少：老闆的目標、現在做到哪、AI 代表對話區、AI 在等你的事與 AI 團隊、
+     AI 團隊怎麼分工、分工流程圖、成品櫃；第八區「子公司」是總公司加的。資料來自 總公司/公司資料.json、
+     總公司/子公司.json、總公司/子公司資料/<編號>/（子公司 agent 同步進來的快照）。 -->
+<style>
+  :root {
+    --底:#0e141b; --卡:#151d27; --卡2:#1b2531; --線:#2a3644; --字:#e6edf3; --淡:#8b98a5;
+    --主:#4ea1ff; --隊:#38c7a8; --人:#c9a26b; --老闆:#ff9f43; --好:#3fbf6f; --壞:#ff5d5d; --等:#f5c542; --灰:#5d6b79;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--底); color:var(--字); font:15px/1.6 -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0a0f15; border-bottom:1px solid var(--線); padding:12px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; }
+  header h1 small { color:var(--淡); font-size:13px; font-weight:400; margin-left:8px; }
+  header .右 { margin-left:auto; display:flex; gap:10px; align-items:center; font-size:13px; color:var(--淡); }
+  main { max-width:1360px; margin:0 auto; padding:18px 24px 60px; display:grid; gap:16px; grid-template-columns:7fr 5fr; }
+  section { background:var(--卡); border:1px solid var(--線); border-radius:14px; padding:16px 18px; min-width:0; }
+  .全 { grid-column:1 / -1; }
+  h2 { margin:0 0 2px; font-size:14px; letter-spacing:1px; color:var(--主); font-weight:700; }
+  h2 b { color:var(--淡); font-weight:400; margin-left:6px; letter-spacing:0; }
+  .說明 { color:var(--淡); font-size:13px; margin:0 0 12px; }
+  .空 { color:var(--淡); font-style:italic; }
+  button { font:inherit; font-weight:700; border:0; border-radius:10px; padding:8px 14px; cursor:pointer; color:#0e141b; background:var(--主); }
+  button.淡 { background:#2f4257; color:var(--字); }
+  button.綠 { background:var(--好); }
+  button.灰 { background:var(--灰); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  /* 第一區 */
+  #目標 { border-color:var(--老闆); background:linear-gradient(180deg,#1f1a14,var(--卡)); }
+  .目標句 { font-size:22px; font-weight:700; margin:4px 0; }
+  .客人 { color:var(--淡); margin-bottom:12px; }
+  .標準們 { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+  .標準 { background:var(--卡2); border:1px solid var(--線); border-left:5px solid var(--灰); border-radius:10px; padding:10px 12px; font-size:14px; }
+  .標準 .章 { display:inline-block; border-radius:999px; padding:0 10px; font-size:12px; font-weight:700; color:#fff; background:var(--灰); }
+  /* 第二區 */
+  .階段列 { display:flex; gap:0; margin:8px 0; }
+  .階段 { flex:1; text-align:center; padding:8px 4px; font-size:12px; color:var(--淡); background:var(--卡2); border:1px solid var(--線); }
+  .階段:first-child { border-radius:10px 0 0 10px; } .階段:last-child { border-radius:0 10px 10px 0; }
+  .階段.現在 { color:#0e141b; background:var(--主); font-weight:700; }
+  .現在 { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:14px; }
+  .現在 dt { color:var(--淡); } .現在 dd { margin:0; }
+  /* 子公司區 */
+  #子公司區 { border-color:var(--隊); }
+  .子公司們 { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; }
+  .子公司卡 { background:var(--卡2); border:1px solid var(--線); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+  .子公司卡 .頭 { display:flex; align-items:center; gap:8px; }
+  .子公司卡 h3 { margin:0; font-size:17px; }
+  .子公司卡 .類型 { color:var(--淡); font-size:12px; }
+  .燈點 { width:10px; height:10px; border-radius:50%; background:var(--灰); display:inline-block; }
+  .燈點.在線 { background:var(--好); box-shadow:0 0 8px var(--好); }
+  .燈點.未接入 { background:var(--等); }
+  .欄位 { display:grid; grid-template-columns:70px 1fr; gap:2px 10px; font-size:13px; }
+  .欄位 dt { color:var(--淡); } .欄位 dd { margin:0; }
+  .按鍵列 { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+  .輸出 { background:#0b1117; border:1px solid var(--線); border-radius:8px; padding:8px 10px; font-size:12px; color:var(--隊); white-space:pre-wrap; max-height:120px; overflow:auto; display:none; }
+  /* 第四區 */
+  #等你 { border-color:var(--等); }
+  .題 { background:#221d0e; border:1px solid #4d4116; border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .題 .建議 { color:var(--淡); font-size:13px; margin:4px 0 8px; }
+  .題 .選項 { display:flex; flex-wrap:wrap; gap:8px; }
+  .題 .選項 button { background:var(--等); padding:6px 12px; font-size:14px; }
+  .題.答了 { opacity:.6; }
+  .員 { display:flex; gap:8px; align-items:baseline; font-size:14px; margin:4px 0; }
+  .員 .點 { width:8px; height:8px; border-radius:50%; background:var(--隊); flex:none; }
+  .員 .為 { color:var(--淡); font-size:12px; }
+  /* 第五區 */
+  .對照 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .欄.人 h3 { color:var(--人); margin:0 0 8px; font-size:15px; } .欄.隊 h3 { color:var(--隊); margin:0 0 8px; font-size:15px; }
+  .棒 { border:1px solid var(--線); border-radius:10px; padding:8px 12px; background:var(--卡2); font-size:14px; margin:4px 0; }
+  .欄.人 .棒 { border-left:4px solid var(--人); } .欄.隊 .棒 { border-left:4px solid var(--隊); }
+  .交接 { text-align:center; font-size:12px; color:var(--壞); padding:2px 0; }
+  .理由 { margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:14px; }
+  .理由 h4 { margin:0 0 4px; color:var(--主); font-size:13px; } .理由 p { margin:0; white-space:pre-wrap; }
+  /* 第六區 */
+  .流程 { display:flex; flex-wrap:wrap; gap:4px; }
+  .節 { width:200px; border:2px solid var(--線); border-radius:12px; padding:8px 10px; background:var(--卡2); font-size:13px; }
+  .節 .號 { font-weight:800; color:var(--淡); }
+  .節.完成 { border-color:var(--好); } .節.進行中 { border-color:var(--主); } .節.未開始 { opacity:.75; }
+  .節.老闆 { border-style:dashed; background:#241a10; }
+  .節 .標 { display:inline-block; margin-top:4px; font-size:11px; font-weight:800; border-radius:999px; padding:0 8px; background:var(--灰); color:#fff; }
+  .節.完成 .標 { background:var(--好); color:#0e141b; } .節.進行中 .標 { background:var(--主); color:#0e141b; }
+  /* 第七區 */
+  .櫃 { min-height:200px; }
+  footer { color:var(--淡); font-size:12px; text-align:center; padding:16px; }
+  /* 子公司詳情視圖 */
+  #子公司視圖 { display:none; max-width:1360px; margin:0 auto; padding:18px 24px 60px; grid-template-columns:7fr 5fr; gap:16px; }
+  #子公司視圖.開 { display:grid; }
+  .視圖頭 { grid-column:1/-1; display:flex; align-items:center; gap:14px; background:var(--卡); border:1px solid var(--隊); border-radius:14px; padding:12px 18px; flex-wrap:wrap; }
+  .視圖頭 h1 { margin:0; font-size:18px; }
+  pre.訊息 { background:#0b1117; border:1px solid var(--線); border-radius:8px; padding:10px; white-space:pre-wrap; word-break:break-word; font-size:12px; max-height:320px; overflow:auto; margin:8px 0 0; }
+  .標章 { display:inline-block; border-radius:999px; padding:0 10px; font-size:12px; font-weight:700; color:#fff; background:var(--灰); }
+  .標章.過 { background:var(--好); color:#0e141b; } .標章.沒過 { background:var(--壞); } .標章.驗不到 { background:var(--等); color:#0e141b; }
+  #主視圖.藏 { display:none; }
+  /* 登入 */
+  #登入遮罩 { position:fixed; inset:0; z-index:50; background:rgba(6,10,14,.92); display:flex; align-items:center; justify-content:center; }
+  #登入框 { background:var(--卡); border:1px solid var(--線); border-radius:14px; padding:24px 28px; width:320px; display:flex; flex-direction:column; gap:12px; }
+  #登入框 input { font:inherit; padding:10px; border-radius:8px; border:1px solid var(--線); background:#0b1117; color:var(--字); }
+  #登入錯誤 { color:var(--壞); font-size:13px; min-height:1.2em; }
+</style>
+</head>
+<body>
+
+<div id="登入遮罩">
+  <form id="登入框">
+    <h1 style="margin:0;font-size:18px;">總公司中控台</h1>
+    <div style="color:var(--淡);font-size:13px;">只有三位老闆能進來</div>
+    <input id="帳號" placeholder="帳號" autocomplete="username" required>
+    <input id="密碼" type="password" placeholder="密碼" autocomplete="current-password" required>
+    <div id="登入錯誤"></div>
+    <button type="submit">登入</button>
+  </form>
+</div>
+
+<header>
+  <h1 id="公司名">總公司<small>駕駛艙中控台・第一版</small></h1>
+  <div class="右"><span id="誰"></span><button class="淡" id="登出鈕">登出</button></div>
+</header>
+
+<main id="主視圖">
+
+  <!-- 第八區：子公司（總公司加的） -->
+  <section class="全" id="子公司區">
+    <h2>子公司 <b>我的公司加的・三間工作室</b></h2>
+    <p class="說明">三間子公司各自經營，總公司只看狀態、下指令。點「打開最新成品」在登入後看內部展示版。</p>
+    <div class="子公司們" id="子公司們"></div>
+  </section>
+
+  <!-- 一、老闆的目標 -->
+  <section class="全" id="目標">
+    <h2>老闆的目標</h2>
+    <div class="目標句" id="目標句">…</div>
+    <div class="客人">第一位客人：<span id="客人">…</span></div>
+    <div class="標準們" id="標準們"></div>
+  </section>
+
+  <!-- 二、現在做到哪 -->
+  <section id="做到哪">
+    <h2>現在做到哪</h2>
+    <div class="階段列" id="階段列"></div>
+    <dl class="現在">
+      <dt>正在做</dt><dd id="正在做">…</dd>
+      <dt>下一步</dt><dd id="下一步">…</dd>
+      <dt>更新時間</dt><dd id="更新時間">…</dd>
+    </dl>
+  </section>
+
+  <!-- 三、跟 AI 代表談 -->
+  <section id="對話">
+    <h2>跟 AI 代表談</h2>
+    <div style="background:#0b1117;border:1px solid var(--線);border-radius:10px;padding:14px;color:var(--淡);font-size:13px;min-height:120px;">
+      第一版還沒接上模型。AI 代表（集團層級問答：子公司各自卡在哪、這週做了什麼、有什麼在等人決定）會在接上雲端伺服器與模型後上線。<br><br>
+      現在請先用上面「子公司」區看三間的狀態與成品；要下指令，按子公司卡片上的按鍵。
+    </div>
+  </section>
+
+  <!-- 四、AI 在等你的事、AI 團隊 -->
+  <section id="等你">
+    <h2>AI 在等你的事</h2>
+    <div id="題們"></div>
+    <h2 style="margin-top:14px;">我的 AI 團隊</h2>
+    <div id="員們"></div>
+  </section>
+
+  <!-- 五、AI 團隊怎麼分工 -->
+  <section class="全" id="分工">
+    <h2>AI 團隊怎麼分工 <b>一般公司 vs AI 團隊</b></h2>
+    <div class="對照">
+      <div class="欄 人"><h3>一般公司會怎麼分</h3><div id="人的分法"></div></div>
+      <div class="欄 隊"><h3>AI 團隊怎麼分</h3><div id="AI的分法"></div></div>
+    </div>
+    <div class="理由">
+      <div><h4>少了哪些交接</h4><p id="少了哪些"></p></div>
+      <div><h4>為什麼這樣拆</h4><p id="為什麼拆"></p></div>
+    </div>
+  </section>
+
+  <!-- 六、分工流程圖 -->
+  <section class="全" id="流程圖">
+    <h2>分工流程圖 <b>G1–G5・虛線橘框是你要自己判斷的</b></h2>
+    <div class="流程" id="流程們"></div>
+  </section>
+
+  <!-- 七、成品櫃 -->
+  <section class="全" id="成品櫃">
+    <h2>成品櫃與交到客人手上</h2>
+    <div class="櫃"><div id="成品們" class="空">總公司還沒有成品。等第一版跑通、驗收標準定案後再登記。</div></div>
+  </section>
+
+</main>
+
+<div id="子公司視圖">
+  <div class="視圖頭">
+    <button class="淡" id="返回總覽">← 返回子公司總覽</button>
+    <div>
+      <h1 id="詳名">子公司</h1>
+      <div style="color:var(--淡);font-size:13px;" id="詳狀態"></div>
+    </div>
+  </div>
+
+  <section class="全" id="詳目標">
+    <h2>老闆的目標</h2>
+    <div class="目標句" id="詳目標句">…</div>
+    <div class="客人">第一位客人：<span id="詳客人">…</span></div>
+    <div class="標準們" id="詳標準們"></div>
+  </section>
+
+  <section id="詳做到哪">
+    <h2>現在做到哪</h2>
+    <dl class="現在">
+      <dt>階段</dt><dd id="詳階段">…</dd>
+      <dt>正在做</dt><dd id="詳正在做">…</dd>
+      <dt>下一步</dt><dd id="詳下一步">…</dd>
+      <dt>更新時間</dt><dd id="詳更新時間">…</dd>
+    </dl>
+  </section>
+
+  <section id="詳對話">
+    <h2>跟 AI 代表談</h2>
+    <div style="background:#0b1117;border:1px solid var(--線);border-radius:10px;padding:14px;color:var(--淡);font-size:13px;min-height:80px;">
+      這間子公司的 AI 代表跑在它自己的電腦上（OpenCode 裡）。總公司看得到它的狀態，但對話要在那台電腦上進行。<br><br>
+      之後接上雲端伺服器，這裡可以改成直接在總控台跟它談。
+    </div>
+  </section>
+
+  <section id="詳等你">
+    <h2>AI 在等你（子公司的）</h2>
+    <div id="詳題們"></div>
+    <h2 style="margin-top:14px;">它的 AI 團隊</h2>
+    <div id="詳員們"></div>
+  </section>
+
+  <section class="全" id="詳分工">
+    <h2>AI 團隊怎麼分工</h2>
+    <div class="對照">
+      <div class="欄 人"><h3>一般公司會怎麼分</h3><div id="詳人的分法"></div></div>
+      <div class="欄 隊"><h3>AI 團隊怎麼分</h3><div id="詳AI的分法"></div></div>
+    </div>
+    <div class="理由">
+      <div><h4>少了哪些交接</h4><p id="詳少了哪些"></p></div>
+      <div><h4>為什麼這樣拆</h4><p id="詳為什麼拆"></p></div>
+    </div>
+  </section>
+
+  <section class="全" id="詳流程圖">
+    <h2>分工流程圖</h2>
+    <div class="流程" id="詳流程們"></div>
+  </section>
+
+  <section class="全" id="詳成品櫃">
+    <h2>成品櫃與交到客人手上</h2>
+    <div id="詳成品們"></div>
+    <h3 style="margin:14px 0 6px;font-size:13px;color:var(--主);">交到客人手上</h3>
+    <div id="詳交給客人"></div>
+  </section>
+
+  <section class="全" id="詳第八區">
+    <h2>這間子公司加的 <b>第八區</b></h2>
+    <div id="詳加的們"></div>
+  </section>
+</div>
+<footer>總公司駕駛艙中控台・第一版｜只有三位老闆登入可看｜子公司資料為各子公司 agent 同步進來的快照</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const 卡片訊息 = {}; // 編號 -> 最後一次按鍵的輸出（重刷後仍保留）
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function api(路徑, 選項) {
+  const r = await fetch(路徑, { headers: {'Content-Type':'application/json'}, ...選項 });
+  if (r.status === 401) { $('#登入遮罩').style.display = 'flex'; throw new Error('未登入'); }
+  return r.json();
+}
+
+$('#登入框').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#登入錯誤').textContent = '';
+  const r = await fetch('/api/登入', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ 帳號: $('#帳號').value, 密碼: $('#密碼').value }) });
+  const d = await r.json();
+  if (!r.ok) { $('#登入錯誤').textContent = d.錯誤 || '登入失敗'; return; }
+  $('#登入遮罩').style.display = 'none';
+  $('#誰').textContent = d.顯示名稱;
+  載入全部();
+});
+$('#登出鈕').addEventListener('click', async () => { await api('/api/登出', { method:'POST' }); location.reload(); });
+
+async function 載入全部() {
+  const [公司, 子公司們] = await Promise.all([api('/api/公司資料'), api('/api/子公司')]);
+  畫公司(公司); 畫子公司(子公司們.子公司);
+}
+
+function 畫公司(d) {
+  $('#公司名').innerHTML = esc(d.公司名稱) + '<small>駕駛艙中控台・第一版</small>';
+  $('#目標句').textContent = d.老闆的目標 || '';
+  $('#客人').textContent = d.第一位客人 || '';
+  $('#標準們').innerHTML = (d.驗收標準 && d.驗收標準.length)
+    ? d.驗收標準.map(s => `<div class="標準"><div class="頭"><span>${esc(s.標準)}</span><span class="章">${esc(s.結果 || '還沒驗')}</span></div></div>`).join('')
+    : '<div class="空">驗收標準待定（之後再寫）</div>';
+  const 階段順序 = ['排策略與分工','做成品','等你判斷','對驗收','交給老闆','卡住了'];
+  const 現在 = d.目前階段?.階段;
+  $('#階段列').innerHTML = 階段順序.map(s => `<div class="階段${s===現在?' 現在':''}">${esc(s)}</div>`).join('');
+  $('#正在做').textContent = d.目前階段?.正在做 || '…';
+  $('#下一步').textContent = d.目前階段?.下一步 || '…';
+  $('#更新時間').textContent = d.目前階段?.更新時間 || '（還沒填）';
+  $('#少了哪些').textContent = d.策略?.少了哪些交接 || '';
+  $('#為什麼拆').textContent = d.策略?.為什麼這樣拆 || '';
+  $('#人的分法').innerHTML = (d.策略?.人的分法 || []).map(p => `<div class="棒"><b>${esc(p.誰)}</b>${esc(p.做什麼)}<div class="交接">${esc(p.交給下一棒時會掉什麼)}</div></div>`).join('');
+  $('#AI的分法').innerHTML = (d.策略?.AI團隊的分法 || []).map(p => `<div class="棒"><b>${esc(p.代號)}</b>${esc(p.做什麼)}</div>`).join('');
+  $('#流程們').innerHTML = (d.流程 || []).map(f => `<div class="節 ${f.狀態 === '完成' ? '完成' : f.狀態 === '進行中' ? '進行中' : '未開始'}${f.老闆判斷 ? ' 老闆' : ''}"><div class="號">${esc(f.代號)}</div><div class="做">${esc(f.做什麼)}</div><div class="誰">${esc(f.誰做)}</div><span class="標">${esc(f.狀態)}</span></div>`).join('');
+  const 題們 = d.要老闆決定 || [];
+  $('#題們').innerHTML = 題們.length ? 題們.map(t => t.老闆的決定
+    ? `<div class="題 答了"><div><b>${esc(t.題目)}</b></div><div class="建議">公司的建議：${esc(t.公司的建議)}</div><div>你決定了：<b>${esc(t.老闆的決定)}</b></div></div>`
+    : `<div class="題"><div><b>${esc(t.題目)}</b></div><div class="建議">公司的建議：${esc(t.公司的建議)}</div><div class="選項">${(t.選項||[]).map(o => `<button data-題目="${esc(t.題目)}" data-選項="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('')
+    : '<div class="空">目前沒有等你決定的事。</div>';
+  document.querySelectorAll('#題們 .選項 button').forEach(b => b.addEventListener('click', async () => {
+    await api('/api/決定', { method:'POST', body: JSON.stringify({ 題目: b.dataset.題目, 選項: b.dataset.選項 }) });
+    載入全部();
+  }));
+  $('#員們').innerHTML = (d.AI團隊 || []).map(m => `<div class="員"><span class="點"></span><span><b>${esc(m.名字)}</b>：${esc(m.做什麼)}<div class="為">為什麼：${esc(m.為什麼)}</div></span></div>`).join('');
+}
+
+function 畫子公司(們) {
+  $('#子公司們').innerHTML = 們.map(s => {
+    const 在線 = s.接入狀態 === '已同步';
+    const 最後同步 = s.最後同步 ? new Date(s.最後同步).toLocaleString('zh-TW') : '從未';
+    return `<div class="子公司卡" data-編號="${esc(s.編號)}">
+      <div class="頭"><span class="燈點 ${在線 ? '在線' : '未接入'}"></span><h3>${esc(s.名稱)}</h3><span class="類型">${esc(s.類型)}・${esc(s.同步方式 === 'local' ? '本地同步' : s.同步方式)}</span></div>
+      <dl class="欄位">
+        <dt>接入</dt><dd>${esc(s.接入狀態)}</dd>
+        <dt>公司名稱</dt><dd>${esc(s.公司名稱 || '—')}</dd>
+        <dt>目標</dt><dd>${esc(s.目標 || '—')}</dd>
+        <dt>階段</dt><dd>${esc(s.階段 || '—')}</dd>
+        <dt>成品數</dt><dd>${s.成品數 ?? 0} 件</dd>
+        <dt>最後同步</dt><dd>${esc(最後同步)}</dd>
+      </dl>
+      <div class="按鍵列">
+        <button class="進入">進入子公司</button>
+        <button class="淡 同步">立即同步</button>
+        <button class="綠 更新">更新上線版本</button>
+        <button class="打開" ${s.可玩 ? '' : 'disabled'}>打開最新成品</button>
+      </div>
+      <div class="輸出" style="${卡片訊息[s.編號] ? 'display:block' : ''}">${esc(卡片訊息[s.編號] || '')}</div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.子公司卡').forEach(卡 => {
+    const 編號 = 卡.dataset.編號;
+    const 輸出 = 卡.querySelector('.輸出');
+    const 跑 = async (apiPath) => {
+      卡片訊息[編號] = '正在跑…';
+      輸出.style.display = 'block'; 輸出.textContent = 卡片訊息[編號];
+      const r = await api(apiPath, { method:'POST' });
+      卡片訊息[編號] = r.輸出 || JSON.stringify(r);
+      await 載入全部();
+    };
+    卡.querySelector('.同步').addEventListener('click', () => 跑(`/api/子公司/${編號}/同步`));
+    卡.querySelector('.更新').addEventListener('click', () => 跑(`/api/子公司/${編號}/更新上線版本`));
+    卡.querySelector('.打開').addEventListener('click', () => window.open(`/子公司/${編號}/上線/`, '_blank'));
+    卡.querySelector('.進入').addEventListener('click', () => 進入子公司(編號));
+  });
+}
+
+async function 進入子公司(編號) {
+  $('#主視圖').classList.add('藏');
+  $('#子公司視圖').classList.add('開');
+  window.scrollTo(0, 0);
+  $('#詳名').textContent = 編號;
+  $('#詳狀態').textContent = '正在讀取同步資料…';
+  const [d, 加的] = await Promise.all([
+    api(`/api/子公司/${編號}/資料`),
+    fetch(`/api/子公司/${編號}/加的`).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  if (d.錯誤) {
+    $('#詳狀態').textContent = d.錯誤;
+    ['#詳目標句','#詳客人','#詳階段','#詳正在做','#詳下一步','#詳更新時間'].forEach(s => $(s).textContent = '—');
+    $('#詳標準們').innerHTML = '<div class="空">尚未接入，沒有資料。</div>';
+    $('#詳題們').innerHTML = '<div class="空">尚未接入。</div>';
+    $('#詳員們').innerHTML = '';
+    $('#詳人的分法').innerHTML = ''; $('#詳AI的分法').innerHTML = '';
+    $('#詳少了哪些').textContent = ''; $('#詳為什麼拆').textContent = '';
+    $('#詳流程們').innerHTML = '';
+    $('#詳成品們').innerHTML = '<div class="空">尚未接入。</div>';
+    $('#詳交給客人').innerHTML = '<div class="空">—</div>';
+    $('#詳加的們').innerHTML = '<div class="空">尚未接入。</div>';
+    return;
+  }
+  $('#詳狀態').textContent = '資料來自各子公司最後一次同步的快照';
+  $('#詳名').textContent = d.公司名稱 || 編號;
+  $('#詳目標句').textContent = d.老闆的目標 || '';
+  $('#詳客人').textContent = d.第一位客人 || '';
+  $('#詳標準們').innerHTML = (d.驗收標準 && d.驗收標準.length)
+    ? d.驗收標準.map(s => `<div class="標準"><div><span>${esc(s.標準)}</span> <span class="標章 ${esc(s.結果 || '還沒驗')}">${esc(s.結果 || '還沒驗')}</span></div><div class="小" style="color:var(--淡);font-size:12px;margin-top:6px;">證據：${esc(s.證據 || '—')}</div></div>`).join('')
+    : '<div class="空">這間子公司還沒寫驗收標準。</div>';
+  $('#詳階段').textContent = d.目前階段?.階段 || '—';
+  $('#詳正在做').textContent = d.目前階段?.正在做 || '—';
+  $('#詳下一步').textContent = d.目前階段?.下一步 || '—';
+  $('#詳更新時間').textContent = d.目前階段?.更新時間 || '—';
+  const 題們 = d.要老闆決定 || [];
+  $('#詳題們').innerHTML = 題們.length
+    ? 題們.map(t => `<div class="題${t.老闆的決定 ? ' 答了' : ''}"><div><b>${esc(t.題目)}</b></div><div class="建議">公司的建議：${esc(t.公司的建議)}</div>${t.老闆的決定 ? `<div>老闆的決定：<b>${esc(t.老闆的決定)}</b></div>` : '<div style="color:var(--淡);font-size:13px;">還沒回答——請到這間子公司自己的主控台回答</div>'}</div>`).join('')
+    : '<div class="空">目前沒有。</div>';
+  $('#詳員們').innerHTML = (d.AI團隊 || []).map(m => `<div class="員"><span class="點"></span><span><b>${esc(m.名字)}</b>：${esc(m.做什麼)}<div class="為">為什麼：${esc(m.為什麼)}</div></span></div>`).join('');
+  $('#詳人的分法').innerHTML = (d.策略?.人的分法 || []).map(p => `<div class="棒"><b>${esc(p.誰)}</b>${esc(p.做什麼)}<div class="交接">${esc(p.交給下一棒時會掉什麼)}</div></div>`).join('');
+  $('#詳AI的分法').innerHTML = (d.策略?.AI團隊的分法 || []).map(p => `<div class="棒"><b>${esc(p.代號)}</b>${esc(p.做什麼)}</div>`).join('');
+  $('#詳少了哪些').textContent = d.策略?.少了哪些交接 || '';
+  $('#詳為什麼拆').textContent = d.策略?.為什麼這樣拆 || '';
+  $('#詳流程們').innerHTML = (d.流程 || []).map(f => `<div class="節 ${f.狀態 === '完成' ? '完成' : f.狀態 === '進行中' ? '進行中' : '未開始'}${f.老闆判斷 ? ' 老闆' : ''}"><div class="號">${esc(f.代號)}</div><div class="做">${esc(f.做什麼)}</div><div class="誰">${esc(f.誰做)}</div><span class="標">${esc(f.狀態)}</span></div>`).join('');
+  const 成品們 = d.成品 || [];
+  $('#詳成品們').innerHTML = 成品們.length
+    ? 成品們.map(p => `<div class="棒"><b>${esc(p.名稱)}（第 ${esc(p.版本)} 版）</b>${esc(p.說明)}<div class="為" style="color:var(--淡);font-size:12px;margin-top:4px;">檔案：${esc(p.檔案)}</div></div>`).join('') + `<div style="margin-top:8px;"><button class="綠" onclick="window.open('/子公司/${編號}/上線/','_blank')">打開最新成品（上線版本）</button></div>`
+    : '<div class="空">還沒有成品。</div>';
+  const 交給客人 = d.交給客人 || [];
+  $('#詳交給客人').innerHTML = 交給客人.length
+    ? 交給客人.map(c => `<div class="棒"><b>${esc(c.成品)} → ${esc(c.交給誰)}</b>${esc(c.怎麼交)}<div class="為" style="color:var(--淡);font-size:12px;margin-top:4px;">狀態：${esc(c.狀態)}${c.連結 ? `　連結：<a href="${esc(c.連結)}" target="_blank" style="color:var(--主)">${esc(c.連結)}</a>` : ''}${c.客人說了什麼 ? `　客人說了什麼：${esc(c.客人說了什麼)}` : ''}</div></div>`).join('')
+    : '<div class="空">還沒交給任何人。</div>';
+  const 區們 = 加的?.區 || [];
+  const 鍵們 = 加的?.按鍵 || [];
+  $('#詳加的們').innerHTML = (區們.length || 鍵們.length)
+    ? 區們.map(z => {
+        const 是Html = /\.html?$/i.test(z.檔案 || '');
+        const 內容 = 是Html
+          ? `<iframe src="/api/子公司/${編號}/檔案?p=${encodeURIComponent(z.檔案)}" style="width:100%;height:520px;border:1px solid var(--線);border-radius:8px;background:#fff;margin-top:8px;"></iframe>`
+          : `<pre class="訊息 檔案內容" data-p="${esc(z.檔案)}">讀取中…</pre>`;
+        return `<div class="棒"><b>${esc(z.標題)}</b>${esc(z.為什麼要看 || '')}${內容}</div>`;
+      }).join('') +
+      鍵們.map(k => `<div class="棒"><b>按鍵：${esc(k.名稱)}</b>${esc(k.做什麼)}<div style="color:var(--淡);font-size:12px;margin-top:4px;">這個按鍵要在那台子公司電腦上跑；總控台端之後接雲端 agent 才能按。</div></div>`).join('')
+    : '<div class="空">這間子公司沒有加第八區。</div>';
+  document.querySelectorAll('#詳加的們 .檔案內容').forEach(async 框 => {
+    const p = 框.dataset.p;
+    const r = await fetch(`/api/子公司/${編號}/檔案?p=${encodeURIComponent(p)}`);
+    框.textContent = r.ok ? await r.text() : '讀不到這個檔（可能還沒同步）';
+  });
+}
+$('#返回總覽').addEventListener('click', () => {
+  $('#子公司視圖').classList.remove('開');
+  $('#主視圖').classList.remove('藏');
+  window.scrollTo(0, 0);
+});
+
+(async () => {
+  const r = await fetch('/api/登入狀態').then(r => r.json());
+  if (r.已登入) { $('#登入遮罩').style.display = 'none'; $('#誰').textContent = r.顯示名稱; 載入全部(); }
+})();
+</script>
+</body>
+</html>

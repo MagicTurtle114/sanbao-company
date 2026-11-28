@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>專題作品海報 — 時光師與逆分工 AI 協作系統</title>
+<style>
+  @page { size: 594mm 841mm; margin: 0; }
+  :root { --red:#c8372d; --navy:#1d2b3a; --ink:#222; --paper:#fbf8f3; --gold:#b8862b; --mute:#6b7480; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC",sans-serif; color:var(--ink); background:#fff; }
+  .poster { width:594mm; height:841mm; background:var(--paper); position:relative; overflow:hidden; display:flex; flex-direction:column; padding:10mm 14mm 5mm; }
+
+  .top { display:flex; align-items:center; gap:10mm; }
+  .logo { width:44mm; height:44mm; flex:none; }
+  .comp { font-size:52pt; font-weight:900; color:var(--red); line-height:1.25; letter-spacing:1px; }
+
+  .band { margin-top:7mm; background:var(--navy); color:#fff; border-radius:10mm; padding:7mm 14mm; text-align:center; border-bottom:3mm solid var(--red); }
+  .band .t1 { font-size:80pt; font-weight:900; line-height:1.2; letter-spacing:3px; color:#fff; }
+  .band .t2 { font-size:48pt; font-weight:700; margin-top:3mm; color:#f2c46d; }
+  .band .t3 { font-size:24pt; margin-top:4mm; color:#dfe6ee; line-height:1.45; }
+
+  .people { margin-top:5mm; display:flex; justify-content:space-between; gap:8mm; font-size:30pt; font-weight:700; }
+  .people .box { flex:1; border:2mm solid var(--navy); border-radius:6mm; padding:4mm 8mm; background:#fff; }
+  .people .lab { color:var(--red); font-size:26pt; }
+
+  .grid { margin-top:5mm; display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+  .card { background:#fff; border:1.5mm solid #e2d6c3; border-radius:6mm; padding:5mm 8mm; }
+  .card h2 { margin:0 0 3mm; font-size:34pt; color:var(--red); border-left:3mm solid var(--red); padding-left:4mm; line-height:1.2; }
+  .card ul { margin:0; padding-left:7mm; font-size:26pt; line-height:1.5; }
+  .card li { margin-bottom:2mm; }
+  .full { grid-column:1 / -1; }
+
+  .flow { display:flex; align-items:stretch; gap:3mm; margin-top:3mm; }
+  .step { flex:1; background:var(--navy); color:#fff; border-radius:5mm; padding:5mm 4mm; text-align:center; font-size:30pt; font-weight:700; }
+  .step small { display:block; font-size:22pt; font-weight:400; color:#cfd8e2; margin-top:2mm; }
+  .arrow { align-self:center; font-size:36pt; color:var(--red); font-weight:900; }
+  .gates { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; margin-top:5mm; }
+  .gate { background:#fbe6e3; color:var(--red); border:1.5mm dashed var(--red); border-radius:5mm; padding:4mm; text-align:center; font-size:26pt; font-weight:700; line-height:1.4; }
+
+  .works { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:5mm; margin-top:3mm; }
+  .work { border:1.5mm solid #e2d6c3; border-radius:5mm; padding:5mm 6mm; background:#fffdf9; }
+  .work .n { font-size:24pt; color:var(--mute); }
+  .work .name { font-size:32pt; font-weight:900; color:var(--navy); margin:1mm 0 3mm; }
+  .work p { margin:0 0 2mm; font-size:22pt; line-height:1.45; }
+  .shot { width:100%; height:62mm; object-fit:cover; object-position:center; border-radius:3mm; border:1mm solid #d9cfbf; margin-top:3mm; display:block; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6mm; margin-top:3mm; }
+  .stat { background:var(--navy); color:#fff; border-radius:6mm; padding:4mm 4mm; text-align:center; }
+  .stat .num { font-size:56pt; font-weight:900; color:#f2c46d; line-height:1.1; }
+  .stat .lbl { font-size:26pt; line-height:1.4; margin-top:2mm; }
+
+  .bottom { display:grid; grid-template-columns:1fr 1fr; gap:5mm; margin-top:4mm; }
+  .video-row { display:flex; align-items:center; gap:10mm; }
+  .qr { width:56mm; height:56mm; flex:none; display:block; }
+  .video-text .big { font-size:36pt; font-weight:900; color:var(--navy); line-height:1.35; }
+  .video-text .small { font-size:24pt; color:var(--mute); margin-top:3mm; }
+
+  .foot { margin-top:auto; border-top:2mm solid var(--red); padding-top:2mm; display:flex; justify-content:space-between; font-size:22pt; color:var(--mute); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <div class="top">
+    <img class="logo" src="大同大學校徽.jpg" alt="大同大學校徽">
+    <div class="comp">115學年度資訊工程學系<br>專題作品暨海報競賽</div>
+  </div>
+
+  <div class="band">
+    <div class="t1">我的手下竟全是AI！？</div>
+    <div class="t2">AI團隊輔助達成一人公司的效果</div>
+  </div>
+
+  <div class="people">
+    <div class="box"><span class="lab">指導教授</span><br>鄭穎懋</div>
+    <div class="box"><span class="lab">組員</span><br>I4A17 陳信安</div>
+    <div class="box"><span class="lab">組員</span><br>I4A37 郭振宇</div>
+    <div class="box"><span class="lab">組員</span><br>I4A57 徐睿澤</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>動機</h2>
+      <ul>
+        <li>傳統遊戲開發拆成「設計、美術、技術、測試」四部門，跨部門溝通與意見不合耗費大量時間。</li>
+        <li>生成式 AI 能快速產出可玩原型，關鍵改為：誰來定義需求、判斷好壞、把關品質？</li>
+        <li>希望沒有程式背景的朋友，也能把自己的想法變成遊戲。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>目標</h2>
+      <ul>
+        <li>建立「人 AI 協作」研發管線：想法 → 模擬確認 → 迭代生成 → 測試除錯。</li>
+        <li>讓人專注於出題、判斷與品味；AI 負責實作。</li>
+        <li>以實際作品驗證：遊戲可玩、穩定、且符合創作者的想法。</li>
+      </ul>
+    </div>
+
+    <div class="card full">
+      <h2>方法：逆分工與雙節點把關</h2>
+      <div class="flow">
+        <div class="step">需求解析<small>GDD 拆成結構化規格</small></div>
+        <div class="arrow">→</div>
+        <div class="step">雛形生成<small>快速產出可互動原型</small></div>
+        <div class="arrow">→</div>
+        <div class="step">迭代擴充<small>逐步疊加功能</small></div>
+        <div class="arrow">→</div>
+        <div class="step">測試除錯<small>多輪實機驗證</small></div>
+      </div>
+      <div class="gates">
+        <div class="gate">◆ 把關一　原型模擬確認世界觀與玩法</div>
+        <div class="gate">◆ 把關二　每輪迭代後實機通關測試</div>
+        <div class="gate">◆ 人工介入點 H01–H10</div>
+      </div>
+    </div>
+
+    <div class="card full">
+      <h2>成果</h2>
+      <div class="works">
+        <div class="work">
+          <div class="n">子公司 1</div>
+          <div class="name">時光師</div>
+          <p>文字互動遊戲，西洋神話 × 東方玄幻的跨文明世界觀。玩家以「時光師」身分於戰後古戰場記錄並封印歷史殘痕。</p>
+          <p>5 幕結構 ＋ 背包系統 ＋ 多分支選擇，共四個版本。</p>
+          <p>GitHub Pages 已上線；驗收標準 V1 進步中。</p>
+          <img class="shot" src="素材/時光師新.png" alt="時光師遊戲畫面">
+        </div>
+        <div class="work">
+          <div class="n">子公司 2</div>
+          <div class="name">Ai 遊戲公司</div>
+          <p>跳躍躲避遊戲（偽 3D 三跑道跑酷），共五個版本，由模擬案子逐版做到第五版。</p>
+          <p>三項驗收標準皆通過；朋友實際遊玩後回饋「做得不錯」。</p>
+          <img class="shot" src="素材/跑酷遊戲新.png" alt="跑酷遊戲畫面">
+        </div>
+        <div class="work">
+          <div class="n">子公司 3</div>
+          <div class="name">阿欸歪公司</div>
+          <p>狩獵遊戲《獵人打獵》：鍵盤移動、滑鼠射擊，動物會反擊，存錢可換更強的槍。</p>
+          <p>老闆試玩後，劇情、美術、玩法三項皆點頭。</p>
+          <p>驗收第 1 條已過；其餘待玩家實測回報。</p>
+          <img class="shot" src="素材/獵人打獵新.png" alt="獵人打獵遊戲畫面">
+        </div>
+        <div class="work">
+          <div class="n">總公司</div>
+          <div class="name">中控台</div>
+          <p>Node.js 伺服器 ＋ 單頁前端，統一呈現三間子公司的目標、階段、成品與同步狀態。</p>
+          <p>七區 ＋ 第八區「子公司」總覽；三位老闆各自登入。</p>
+          <p>子公司 1、2、3 已全部接入。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card full">
+      <h2>系統評估</h2>
+      <div class="stats">
+        <div class="stat"><div class="num">12/12</div><div class="lbl">核心功能全數正常觸發</div></div>
+        <div class="stat"><div class="num">0</div><div class="lbl">連續 30 場完整循環零崩潰</div></div>
+        <div class="stat"><div class="num">81.5</div><div class="lbl">SUS 可用性平均分數<br>（基準 68）</div></div>
+        <div class="stat"><div class="num">4/4</div><div class="lbl">非資工背景朋友 60 分鐘內<br>產出可運行原型</div></div>
+      </div>
+    </div>
+
+    <div class="bottom full">
+      <div class="card">
+        <h2>結論與展望</h2>
+        <ul>
+          <li>人 AI 協作讓人力聚焦於世界觀、玩法與品質判斷。</li>
+          <li>未來：總控台雲端部署、子公司 3 的玩家實測回報、AI 代表接上模型、巡檢員功能。</li>
+        </ul>
+      </div>
+      <div class="card video">
+        <h2>介紹影片</h2>
+        <div class="video-row">
+          <img class="qr" src="素材/介紹影片QR.svg" alt="介紹影片 QR Code">
+          <div class="video-text">
+            <div class="big">掃描 QR Code</div>
+            <div class="big">觀看專題介紹影片</div>
+            <div class="small">以手機相機對準即可開啟</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>大同大學 資訊工程學系</span>
+    <span>專題作品暨海報競賽｜115 學年度</span>
+  </div>
+
+</div>
+</body>
+</html>
