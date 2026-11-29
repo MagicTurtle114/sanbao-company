@@ -201,6 +201,25 @@
     </table>
   </section>
 
+  <section class="全" id="玩家數據">
+    <h2>玩家數據（遊戲內事件）</h2>
+    <p class="小">事件由遊戲寫入 Google 試算表（Apps Script）。完成率 = 死亡次數 ÷ 開始次數；留存率 = 兩天以上玩過的人 ÷ 全部玩家。</p>
+    <div id="玩家數據內容" class="小">尚未設定 Apps Script 網址。</div>
+  </section>
+  <script>
+  (function () {
+    var 事件網址 = "";  // 貼上 Apps Script 網路應用程式網址
+    var 框 = document.getElementById("玩家數據內容");
+    if (!事件網址) return;
+    fetch(事件網址 + "?action=summary")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        框.textContent = "玩家 " + d.玩家數 + " 人；開始 " + d.開始次數 + " 次、死亡 " + d.死亡次數 + " 次、離開 " + d.離開次數 + " 次；完成率 " + d.完成率 + "%；留存率 " + d.留存率 + "%";
+      })
+      .catch(function () { 框.textContent = "讀取失敗，請確認 Apps Script 網址。"; });
+  })();
+  </script>
+
 </main>
 
 <div id="子公司視圖">
