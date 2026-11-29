@@ -1,0 +1,10 @@
+/* ===== 海報用手機外框：從這裡複製 ===== */
+.phone{--w:150px;width:var(--w);background:#0b0b0c;border-radius:calc(var(--w)*.165);padding:calc(var(--w)*.036);box-shadow:inset 0 0 0 1.5px #3a3a3e}
+.phone .screen{position:relative;aspect-ratio:1170/2532;border-radius:calc(var(--w)*.13);overflow:hidden;background:#000}
+.phone .screen img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.phone .screen::before{content:"";position:absolute;z-index:2;top:calc(var(--w)*.03);left:50%;transform:translateX(-50%);width:31%;height:calc(var(--w)*.082);background:#000;border-radius:999px}
+.phone.landscape{--w:320px}
+.phone.landscape .screen{aspect-ratio:2532/1170;border-radius:calc(var(--w)*.06)}
+.phone.landscape{border-radius:calc(var(--w)*.078);padding:calc(var(--w)*.017)}
+.phone.landscape .screen::before{top:50%;left:calc(var(--w)*.014);transform:translateY(-50%);width:calc(var(--w)*.038);height:31%}
+/* ===== 到這裡 ===== */
