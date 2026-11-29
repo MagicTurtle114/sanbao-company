@@ -97,12 +97,23 @@ var MAXCOUNT = { rabbit: 5, deer: 3, bear: 1 };
 var spawnTimer = 0;
 
 var state = "title";   // title | playing | shop | over
+var 事件網址 = "";  // 貼上 Apps Script 網路應用程式網址後，事件會寫入試算表
+function 玩家編號() {
+  var id = localStorage.getItem("玩家編號");
+  if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem("玩家編號", id); }
+  return id;
+}
 function track(ev, extra) {
   try {
     var log = JSON.parse(localStorage.getItem("獵人打獵事件") || "[]");
     log.push({ 事件: ev, 時間: Date.now(), 內容: extra || null });
     localStorage.setItem("獵人打獵事件", JSON.stringify(log));
   } catch (e) { /* 無法寫入時不影響遊戲 */ }
+  if (事件網址) {
+    try {
+      fetch(事件網址, { method: "POST", mode: "no-cors", body: JSON.stringify({ 時間: Date.now(), 玩家: 玩家編號(), 遊戲: "獵人打獵", 事件: ev, 內容: extra || null }) });
+    } catch (e) { /* 離線時不影響遊戲 */ }
+  }
 }
 var player, animals, bullets, floats, gunCd, aim, keys, mouseDown;
 var trees;

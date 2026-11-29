@@ -180,6 +180,8 @@
         if (hit) {
           state = "over";
           lastHit = o.kind;
+          modelHint = "";
+          askModelHint();
           if (score > best) best = score;
           return;
         }
@@ -437,10 +439,20 @@
       ctx.fillStyle = "#7fd4ff";
       ctx.font = "17px 'Microsoft JhengHei', sans-serif";
       ctx.fillText(hintText(), W / 2, 225);
+      if (modelHint) ctx.fillText("模型提示：" + modelHint, W / 2, 252);
     }
     ctx.textAlign = "left";
   }
 
+  var 代理網址 = "";  // 貼上 Apps Script 網址後，撞到會再顯示模型提示
+  var modelHint = "";
+  function askModelHint() {
+    if (!代理網址 || !lastHit) return;
+    fetch(代理網址 + "?action=hint&kind=" + lastHit)
+      .then(function (r) { return r.json(); })
+      .then(function (d) { modelHint = d.提示 || ""; })
+      .catch(function () {});
+  }
   function hintText() {
     if (lastHit === "bottom") return "提示：地上的石塊要跳過，按上鍵或空白鍵";
     if (lastHit === "top") return "提示：頭上的綠吊柱要滑行躲過，按下鍵";
