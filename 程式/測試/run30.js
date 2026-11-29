@@ -3,8 +3,8 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright-core");
 
-const GAME = "C:\\專題\\opencode\\總公司-展示版\\子公司3來源\\成品\\獵人打獵-第一關.html";
-const LOG = "C:\\專題\\opencode\\總公司-展示版\\子公司3來源\\資料\\測試紀錄.md";
+const GAME = path.resolve(__dirname, "..", "..", "子公司3來源\\成品\\獵人打獵-第一關.html";
+const LOG = path.resolve(__dirname, "..", "..", "子公司3來源\\資料\\測試紀錄.md";
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const RUNS = Number(process.env.RUNS || 30);
 const DRY = !!process.env.DRY;
