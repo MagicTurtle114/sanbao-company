@@ -144,18 +144,6 @@
 <body>
 <div class="stage" id="stage"></div>
 <script>
-var 事件網址 = "https://script.google.com/macros/s/AKfycbwSzaCuI0PvYsGUcy8mBz8Rje76OT9XH9zSYQo8PRrnVOXJ63IDuZaE2twk51IRmh9mMg/exec";
-function 玩家編號() {
-  var id = localStorage.getItem("玩家編號");
-  if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem("玩家編號", id); }
-  return id;
-}
-function track(ev, extra) {
-  try {
-    fetch(事件網址, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ 時間: Date.now(), 玩家: 玩家編號(), 遊戲: "時光師", 事件: ev, 內容: extra || null }) });
-  } catch (e) { /* 離線時不影響遊戲 */ }
-}
-let 已開始 = false, 已完成 = false;
 const stage = document.getElementById('stage');
 const bookEntries = [];
 let inventory = { pages: 0, touched: false, riftSeen: false, sealed: 0, explored: false };
@@ -211,7 +199,6 @@ function sceneIntro() {
 }
 
 function sceneEnter() {
-  if (!已開始) { 已開始 = true; track("開始"); }
   render(`
     <h1>時光師</h1>
     <div class="subtitle">文字互動體驗</div>
@@ -522,7 +509,6 @@ function skipMemory() {
 
 // ==================== 終幕：離去 ====================
 function sceneEnd() {
-  if (!已完成) { 已完成 = true; track("完成", { 天書頁數: bookEntries.length }); }
   render(`
     <h1>時光師</h1>
     <div class="subtitle">文字互動體驗</div>
@@ -539,10 +525,6 @@ function sceneEnd() {
     <div class="restart"><button type="button" onclick="window.location.reload()">重新體驗</button></div>
   `);
 }
-
-window.addEventListener("pagehide", function () {
-  if (已開始 && !已完成) track("離開");
-});
 
 sceneIntro();
 </script>
