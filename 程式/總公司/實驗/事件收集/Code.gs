@@ -76,3 +76,10 @@ function 取提示(資料) {
 function 文字輸出(物件) {
   return ContentService.createTextOutput(JSON.stringify(物件)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// 只在編輯器手動執行（不對外開放）：清空事件工作表的全部資料（保留標題列）
+function 清除測試資料() {
+  const sh = 取工作表();
+  const n = sh.getLastRow();
+  if (n > 1) sh.deleteRows(2, n - 1);
+}
