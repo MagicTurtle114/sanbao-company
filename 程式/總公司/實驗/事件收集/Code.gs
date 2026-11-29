@@ -30,8 +30,22 @@ function doGet(e) {
 }
 
 function 彙總() {
-  const sh = 取工作表();
-  const 列 = sh.getDataRange().getValues().slice(1);
+  const 列 = 取工作表().getDataRange().getValues().slice(1);
+  const 分組 = {};
+  列.forEach(r => {
+    const g = r[2] || '未知';
+    (分組[g] = 分組[g] || []).push(r);
+  });
+  const 分遊戲 = {};
+  Object.keys(分組).forEach(g => { 分遊戲[g] = 算(分組[g]); });
+  return {
+    總計: 算(列),
+    遊戲: 分遊戲,
+    說明: '完成率 = 死亡次數 ÷ 開始次數（一局玩到被打輸）；留存率 = 在兩天以上玩過的人 ÷ 玩家數'
+  };
+}
+
+function 算(列) {
   const 開始 = 列.filter(r => r[3] === '開始').length;
   const 死亡 = 列.filter(r => r[3] === '死亡').length;
   const 離開 = 列.filter(r => r[3] === '離開').length;
@@ -50,8 +64,7 @@ function 彙總() {
     離開次數: 離開,
     玩家數: 人數,
     完成率: 開始 ? Math.round(死亡 / 開始 * 1000) / 10 : null,
-    留存率: 人數 ? Math.round(回來 / 人數 * 1000) / 10 : null,
-    說明: '完成率 = 死亡次數 ÷ 開始次數（一局玩到被打輸）；留存率 = 在兩天以上玩過的人 ÷ 全部玩家'
+    留存率: 人數 ? Math.round(回來 / 人數 * 1000) / 10 : null
   };
 }
 

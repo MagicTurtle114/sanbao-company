@@ -214,7 +214,11 @@
     fetch(事件網址 + "?action=summary")
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        框.textContent = "玩家 " + d.玩家數 + " 人；開始 " + d.開始次數 + " 次、死亡 " + d.死亡次數 + " 次、離開 " + d.離開次數 + " 次；完成率 " + d.完成率 + "%；留存率 " + d.留存率 + "%";
+        var 列 = Object.keys(d.遊戲 || {}).map(function (g) {
+          var x = d.遊戲[g];
+          return "<tr><td>" + g + "</td><td>" + x.玩家數 + "</td><td>" + x.開始次數 + "</td><td>" + x.死亡次數 + "</td><td>" + x.離開次數 + "</td><td>" + (x.完成率 == null ? "—" : x.完成率 + "%") + "</td><td>" + (x.留存率 == null ? "—" : x.留存率 + "%") + "</td></tr>";
+        }).join("");
+        框.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left">遊戲</th><th style="text-align:left">玩家</th><th style="text-align:left">開始</th><th style="text-align:left">死亡</th><th style="text-align:left">離開</th><th style="text-align:left">完成率</th><th style="text-align:left">留存率</th></tr>' + 列 + '</table>';
       })
       .catch(function () { 框.textContent = "讀取失敗，請確認 Apps Script 網址。"; });
   })();
