@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>獵人打獵 第一關</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1c2416; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Microsoft JhengHei", sans-serif; }
+  #wrap { position: relative; }
+  canvas { display: block; background: #2d4a22; max-width: 96vw; max-height: 82vh; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  #toolbar { margin-top: 8px; }
+  button.ui {
+    font-family: inherit; font-size: 16px; padding: 6px 18px; margin: 0 6px;
+    background: #6b4f2a; color: #fff; border: none; border-radius: 6px; cursor: pointer;
+  }
+  button.ui:hover { background: #83633a; }
+  .overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10, 14, 8, .78); border-radius: 8px; z-index: 5;
+  }
+  .panel {
+    background: #f4ead2; color: #3a2c16; border-radius: 10px; padding: 22px 30px;
+    text-align: center; max-width: 560px; box-shadow: 0 8px 30px rgba(0,0,0,.6);
+  }
+  .panel h1 { margin: 0 0 8px; font-size: 28px; }
+  .panel p { margin: 6px 0; font-size: 15px; line-height: 1.6; }
+  .gun { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #fff8e8; border: 2px solid #c9b285; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .gun .nm { font-weight: bold; }
+  .gun .inf { font-size: 13px; }
+  .gun button { min-width: 96px; }
+  .gun button:disabled { opacity: .45; cursor: default; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+
+  <div class="overlay" id="titleOverlay">
+    <div class="panel">
+      <h1>獵人打獵・第一關</h1>
+      <p>WASD 或方向鍵移動，滑鼠瞄準，左鍵射擊。</p>
+      <p>開局只有一把傷害低的手槍。動物被你打中之後會反擊，</p>
+      <p>被攻擊到三次就輸了。動物死亡會掉錢幣，</p>
+      <p>存到一定的錢幣，按 B 開商店換傷害更高的槍枝。</p>
+      <button class="ui" id="startBtn">開始狩獵</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="shopOverlay">
+    <div class="panel">
+      <h1>槍枝商店</h1>
+      <p id="shopMoney"></p>
+      <div class="gun"><span><span class="nm">手槍</span><br><span class="inf">傷害 1 ｜ 你開局就有的那把</span></span><button id="eq0" class="ui">配戴</button></div>
+      <div class="gun"><span><span class="nm">獵槍</span><br><span class="inf">傷害 3 ｜ $100</span></span><button id="buy1" class="ui">$100</button></div>
+      <div class="gun"><span><span class="nm">來福槍</span><br><span class="inf">傷害 6 ｜ $300</span></span><button id="buy2" class="ui">$300</button></div>
+      <button class="ui" id="closeShop">回到獵場</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overOverlay">
+    <div class="panel">
+      <h1>你輸了</h1>
+      <p id="overStats"></p>
+      <button class="ui" id="retryBtn">再來一局</button>
+    </div>
+  </div>
+</div>
+<div id="toolbar">
+  <button class="ui" id="shopBtn">商店（B）</button>
+</div>
+
+<script>
+"use strict";
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var W = 960, H = 600;
+
+var titleOverlay = document.getElementById("titleOverlay");
+var shopOverlay = document.getElementById("shopOverlay");
+var overOverlay = document.getElementById("overOverlay");
+
+var GUNS = [
+  { name: "手槍",   dmg: 1, cd: 0.45, bspeed: 520, price: 0   },
+  { name: "獵槍",   dmg: 3, cd: 0.80, bspeed: 600, price: 100 },
+  { name: "來福槍", dmg: 6, cd: 0.65, bspeed: 780, price: 300 }
+];
+
+var KINDS = {
+  rabbit: { r: 13, hp: 2,  wander: 45, chase: 170, money: 10,  name: "兔子" },
+  deer:   { r: 19, hp: 5,  wander: 35, chase: 135, money: 40,  name: "鹿"   },
+  bear:   { r: 27, hp: 12, wander: 22, chase: 95,  money: 120, name: "熊"   }
+};
+
+var MAXCOUNT = { rabbit: 5, deer: 3, bear: 1 };
+var spawnTimer = 0;
+
+var state = "title";   // title | playing | shop | over
+var 事件網址 = "https://script.google.com/macros/s/AKfycbwSzaCuI0PvYsGUcy8mBz8Rje76OT9XH9zSYQo8PRrnVOXJ63IDuZaE2twk51IRmh9mMg/exec";  // 貼上 Apps Script 網路應用程式網址後，事件會寫入試算表
+function 玩家編號() {
+  var id = localStorage.getItem("玩家編號");
+  if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem("玩家編號", id); }
+  return id;
+}
+function track(ev, extra) {
+  try {
+    var log = JSON.parse(localStorage.getItem("獵人打獵事件") || "[]");
+    log.push({ 事件: ev, 時間: Date.now(), 內容: extra || null });
+    localStorage.setItem("獵人打獵事件", JSON.stringify(log));
+  } catch (e) { /* 無法寫入時不影響遊戲 */ }
+  if (事件網址) {
+    try {
+      fetch(事件網址, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ 時間: Date.now(), 玩家: 玩家編號(), 遊戲: "獵人打獵", 事件: ev, 內容: extra || null }) });
+    } catch (e) { /* 離線時不影響遊戲 */ }
+  }
+}
+var player, animals, bullets, floats, gunCd, aim, keys, mouseDown;
+var trees;
+
+function resetGame() {
+  player = {
+    x: W / 2, y: H / 2, r: 16, speed: 220,
+    hp: 3, maxHp: 3, money: 0, gun: 0, kills: 0, invuln: 0
+  };
+  animals = [];
+  bullets = [];
+  floats = [];
+  gunCd = 0;
+  aim = { x: W / 2 + 100, y: H / 2 };
+  keys = {};
+  mouseDown = false;
+  spawnTimer = 0;
+  var i;
+  for (i = 0; i < 5; i++) spawnAnimal("rabbit", true);
+  for (i = 0; i < 3; i++) spawnAnimal("deer", true);
+  spawnAnimal("bear", true);
+}
+
+function spawnAnimal(kind, inside) {
+  var k = KINDS[kind];
+  var x, y, tries = 0;
+  do {
+    if (inside) {
+      x = 60 + Math.random() * (W - 120);
+      y = 60 + Math.random() * (H - 120);
+    } else {
+      var side = Math.floor(Math.random() * 4);
+      if (side === 0) { x = Math.random() * W; y = -30; }
+      else if (side === 1) { x = W + 30; y = Math.random() * H; }
+      else if (side === 2) { x = Math.random() * W; y = H + 30; }
+      else { x = -30; y = Math.random() * H; }
+    }
+    tries++;
+  } while (tries < 30 && Math.hypot(x - player.x, y - player.y) < 160);
+  animals.push({
+    kind: kind, x: x, y: y, r: k.r,
+    hp: k.hp, maxhp: k.hp,
+    angry: false, ang: Math.random() * Math.PI * 2,
+    timer: 0.5 + Math.random() * 2, hitFlash: 0
+  });
+}
+
+function makeTrees() {
+  trees = [];
+  var i;
+  for (i = 0; i < 10; i++) {
+    trees.push({
+      x: 40 + Math.random() * (W - 80),
+      y: 40 + Math.random() * (H - 80),
+      r: 18 + Math.random() * 22
+    });
+  }
+}
+
+// ---------- 音效（WebAudio，不靠任何檔案） ----------
+var audio = null;
+function beep(freq, dur, type, vol) {
+  try {
+    if (!audio) return;
+    var o = audio.createOscillator();
+    var g = audio.createGain();
+    o.type = type || "square";
+    o.frequency.value = freq;
+    g.gain.value = vol || 0.08;
+    o.connect(g); g.connect(audio.destination);
+    var t = audio.currentTime;
+    g.gain.setValueAtTime(vol || 0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.start(t); o.stop(t + dur);
+  } catch (e) { /* 沒聲音不影響遊戲 */ }
+}
+function sShoot()  { beep(300, 0.08, "square", 0.06); }
+function sHit()    { beep(180, 0.10, "square", 0.07); }
+function sKill()   { beep(140, 0.15, "square", 0.07); }
+function sCoin()   { beep(900, 0.09, "triangle", 0.08); setTimeout(function(){ beep(1200, 0.09, "triangle", 0.08); }, 70); }
+function sHurt()   { beep(110, 0.30, "sawtooth", 0.10); }
+function sBuy()    { beep(600, 0.12, "triangle", 0.09); setTimeout(function(){ beep(900, 0.12, "triangle", 0.09); }, 90); }
+function sLose()   { beep(220, 0.5, "sawtooth", 0.09); setTimeout(function(){ beep(150, 0.6, "sawtooth", 0.09); }, 250); }
+
+// ---------- 輸入 ----------
+canvas.addEventListener("mousemove", function (e) {
+  var rect = canvas.getBoundingClientRect();
+  var sx = W / rect.width, sy = H / rect.height;
+  aim.x = (e.clientX - rect.left) * sx;
+  aim.y = (e.clientY - rect.top) * sy;
+});
+canvas.addEventListener("mousedown", function (e) {
+  if (e.button === 0) mouseDown = true;
+});
+window.addEventListener("mouseup", function (e) {
+  if (e.button === 0) mouseDown = false;
+});
+window.addEventListener("keydown", function (e) {
+  var k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === "b" && (state === "playing" || state === "shop")) toggleShop();
+});
+window.addEventListener("keyup", function (e) {
+  keys[e.key.toLowerCase()] = false;
+});
+window.addEventListener("blur", function () { keys = {}; mouseDown = false; });
+
+// ---------- 商店 ----------
+function toggleShop() {
+  if (state === "playing") openShop();
+  else if (state === "shop") closeShop();
+}
+function openShop() {
+  state = "shop";
+  shopOverlay.style.display = "flex";
+  refreshShop();
+}
+function closeShop() {
+  if (state === "shop") { state = "playing"; shopOverlay.style.display = "none"; }
+}
+function refreshShop() {
+  document.getElementById("shopMoney").textContent = "你的錢幣：$" + player.money;
+  var b0 = document.getElementById("eq0");
+  var b1 = document.getElementById("buy1");
+  var b2 = document.getElementById("buy2");
+  b0.disabled = (player.gun === 0);
+  b0.textContent = player.gun === 0 ? "配戴中" : "配戴";
+  b1.disabled = (player.gun >= 1 || player.money < GUNS[1].price);
+  b1.textContent = player.gun >= 1 ? "已擁有" : "$100";
+  b2.disabled = (player.gun >= 2 || player.money < GUNS[2].price);
+  b2.textContent = player.gun >= 2 ? "已擁有" : "$300";
+}
+document.getElementById("eq0").addEventListener("click", function () { player.gun = 0; sBuy(); refreshShop(); });
+document.getElementById("buy1").addEventListener("click", function () {
+  if (player.money >= GUNS[1].price && player.gun < 1) { player.money -= GUNS[1].price; player.gun = 1; sBuy(); refreshShop(); }
+});
+document.getElementById("buy2").addEventListener("click", function () {
+  if (player.money >= GUNS[2].price && player.gun < 2) { player.money -= GUNS[2].price; player.gun = 2; sBuy(); refreshShop(); }
+});
+document.getElementById("shopBtn").addEventListener("click", function () {
+  if (state === "playing") openShop(); else if (state === "shop") closeShop();
+});
+document.getElementById("closeShop").addEventListener("click", closeShop);
+
+// ---------- 開始與重來 ----------
+document.getElementById("startBtn").addEventListener("click", function () {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+  } catch (e) { audio = null; }
+  titleOverlay.style.display = "none";
+  state = "playing";
+  track("開始");
+});
+document.getElementById("retryBtn").addEventListener("click", function () {
+  resetGame();
+  overOverlay.style.display = "none";
+  state = "playing";
+  track("開始");
+});
+
+// ---------- 遊戲邏輯 ----------
+function addFloat(x, y, text, color) {
+  floats.push({ x: x, y: y, text: text, color: color || "#ffe27a", life: 1.0 });
+}
+
+function update(dt) {
+  var i, j;
+  // 玩家移動
+  var dx = 0, dy = 0;
+  if (keys["w"] || keys["arrowup"]) dy -= 1;
+  if (keys["s"] || keys["arrowdown"]) dy += 1;
+  if (keys["a"] || keys["arrowleft"]) dx -= 1;
+  if (keys["d"] || keys["arrowright"]) dx += 1;
+  if (dx || dy) {
+    var len = Math.hypot(dx, dy);
+    player.x += (dx / len) * player.speed * dt;
+    player.y += (dy / len) * player.speed * dt;
+  }
+  player.x = Math.max(player.r, Math.min(W - player.r, player.x));
+  player.y = Math.max(player.r, Math.min(H - player.r, player.y));
+  if (player.invuln > 0) player.invuln -= dt;
+
+  // 射擊
+  gunCd -= dt;
+  if (mouseDown && gunCd <= 0) {
+    var g = GUNS[player.gun];
+    gunCd = g.cd;
+    var ang = Math.atan2(aim.y - player.y, aim.x - player.x);
+    bullets.push({
+      x: player.x + Math.cos(ang) * 22, y: player.y + Math.sin(ang) * 22,
+      vx: Math.cos(ang) * g.bspeed, vy: Math.sin(ang) * g.bspeed,
+      dmg: g.dmg, life: 2.0
+    });
+    sShoot();
+  }
+
+  // 子彈
+  for (i = bullets.length - 1; i >= 0; i--) {
+    var b = bullets[i];
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    var dead = b.life <= 0 || b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20;
+    if (!dead) {
+      for (j = 0; j < animals.length; j++) {
+        var a = animals[j];
+        if (Math.hypot(b.x - a.x, b.y - a.y) < a.r + 4) {
+          a.hp -= b.dmg;
+          a.angry = true;
+          a.hitFlash = 0.15;
+          sHit();
+          addFloat(a.x, a.y - a.r - 6, "-" + b.dmg, "#ff9d9d");
+          dead = true;
+          if (a.hp <= 0) {
+            var k = KINDS[a.kind];
+            player.money += k.money;
+            player.kills += 1;
+            addFloat(a.x, a.y - a.r - 20, "+$" + k.money, "#ffe27a");
+            sKill(); sCoin();
+            animals.splice(j, 1);
+          }
+          break;
+        }
+      }
+    }
+    if (dead) bullets.splice(i, 1);
+  }
+
+  // 動物
+  for (i = 0; i < animals.length; i++) {
+    var an = animals[i];
+    var kd = KINDS[an.kind];
+    if (an.hitFlash > 0) an.hitFlash -= dt;
+    var sp = an.angry ? kd.chase : kd.wander;
+    if (an.angry) {
+      an.ang = Math.atan2(player.y - an.y, player.x - an.x);
+    } else {
+      an.timer -= dt;
+      if (an.timer <= 0) {
+        an.ang = Math.random() * Math.PI * 2;
+        an.timer = 1 + Math.random() * 2;
+      }
+    }
+    an.x += Math.cos(an.ang) * sp * dt;
+    an.y += Math.sin(an.ang) * sp * dt;
+    // 撞牆回頭
+    if (an.x < an.r) { an.x = an.r; an.ang = Math.PI - an.ang; }
+    if (an.x > W - an.r) { an.x = W - an.r; an.ang = Math.PI - an.ang; }
+    if (an.y < an.r) { an.y = an.r; an.ang = -an.ang; }
+    if (an.y > H - an.r) { an.y = H - an.r; an.ang = -an.ang; }
+    // 攻擊玩家
+    if (Math.hypot(an.x - player.x, an.y - player.y) < an.r + player.r) {
+      if (player.invuln <= 0) {
+        player.hp -= 1;
+        player.invuln = 1.5;
+        sHurt();
+        addFloat(player.x, player.y - 26, "被" + kd.name + "攻擊！", "#ff6a6a");
+        // 動物彈開一點
+        var back = Math.atan2(an.y - player.y, an.x - player.x);
+        an.x += Math.cos(back) * 46;
+        an.y += Math.sin(back) * 46;
+        if (player.hp <= 0) {
+          state = "over";
+          track("死亡", { 獵物: player.kills, 錢幣: player.money });
+          sLose();
+          document.getElementById("overStats").textContent =
+            "這一局你獵到 " + player.kills + " 隻動物，留下 $" + player.money + " 錢幣。";
+          overOverlay.style.display = "flex";
+          return;
+        }
+      }
+    }
+  }
+
+  // 補充動物
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnTimer = 2;
+    var counts = { rabbit: 0, deer: 0, bear: 0 };
+    for (i = 0; i < animals.length; i++) counts[animals[i].kind]++;
+    if (counts.rabbit < MAXCOUNT.rabbit) spawnAnimal("rabbit", false);
+    else if (counts.deer < MAXCOUNT.deer) spawnAnimal("deer", false);
+    else if (counts.bear < MAXCOUNT.bear) spawnAnimal("bear", false);
+  }
+
+  // 飄字
+  for (i = floats.length - 1; i >= 0; i--) {
+    floats[i].life -= dt;
+    floats[i].y -= 30 * dt;
+    if (floats[i].life <= 0) floats.splice(i, 1);
+  }
+}
+
+// ---------- 畫圖 ----------
+function drawBackground() {
+  ctx.fillStyle = "#3c5a2a";
+  ctx.fillRect(0, 0, W, H);
+  // 草地深淺塊
+  ctx.fillStyle = "#446531";
+  var gx, gy;
+  for (gx = 0; gx < 12; gx++) {
+    for (gy = 0; gy < 8; gy++) {
+      if ((gx + gy) % 2 === 0) ctx.fillRect(gx * 80, gy * 75, 80, 75);
+    }
+  }
+  for (var i = 0; i < trees.length; i++) {
+    var t = trees[i];
+    ctx.fillStyle = "#5b4226";
+    ctx.fillRect(t.x - 4, t.y, 8, 16);
+    ctx.fillStyle = "#2f4a1e";
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3c5c26";
+    ctx.beginPath();
+    ctx.arc(t.x - t.r * 0.25, t.y - t.r * 0.25, t.r * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawRabbit(a) {
+  ctx.fillStyle = a.hitFlash > 0 ? "#ffbbbb" : "#d9d2c5";
+  ctx.beginPath(); ctx.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); // 身體
+  ctx.beginPath(); ctx.arc(a.x + a.r * 0.75, a.y - a.r * 0.45, a.r * 0.5, 0, Math.PI * 2); ctx.fill(); // 頭
+  ctx.fillStyle = "#c8c0b2";
+  ctx.beginPath(); ctx.ellipse(a.x + a.r * 0.7, a.y - a.r * 1.15, a.r * 0.16, a.r * 0.5, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(a.x + a.r * 0.95, a.y - a.r * 1.05, a.r * 0.16, a.r * 0.5, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(a.x + a.r * 0.5, a.y - a.r * 0.9, a.r * 0.22, 0, Math.PI * 2); ctx.fill(); // 尾巴
+  drawEyes(a, a.r * 0.95);
+}
+
+function drawDeer(a) {
+  var face = Math.atan2(player.y - a.y, player.x - a.x);
+  ctx.fillStyle = a.hitFlash > 0 ? "#ffbbbb" : "#a5713d";
+  ctx.beginPath(); ctx.ellipse(a.x, a.y, a.r, a.r * 0.62, 0, 0, Math.PI * 2); ctx.fill(); // 身體
+  ctx.beginPath(); ctx.arc(a.x + a.r * 0.9, a.y - a.r * 0.55, a.r * 0.42, 0, Math.PI * 2); ctx.fill(); // 頭
+  ctx.strokeStyle = "#e8dcb8"; ctx.lineWidth = 3; // 鹿角
+  ctx.beginPath();
+  ctx.moveTo(a.x + a.r * 0.85, a.y - a.r * 0.9); ctx.lineTo(a.x + a.r * 0.7, a.y - a.r * 1.5);
+  ctx.moveTo(a.x + a.r * 1.0, a.y - a.r * 0.9); ctx.lineTo(a.x + a.r * 1.15, a.y - a.r * 1.5);
+  ctx.stroke();
+  ctx.strokeStyle = "#7a4f26"; ctx.lineWidth = 4; // 腳
+  ctx.beginPath();
+  ctx.moveTo(a.x - a.r * 0.6, a.y + a.r * 0.5); ctx.lineTo(a.x - a.r * 0.6, a.y + a.r);
+  ctx.moveTo(a.x + a.r * 0.6, a.y + a.r * 0.5); ctx.lineTo(a.x + a.r * 0.6, a.y + a.r);
+  ctx.stroke();
+  drawEyes(a, a.r * 1.05, face);
+}
+
+function drawBear(a) {
+  var face = Math.atan2(player.y - a.y, player.x - a.x);
+  ctx.fillStyle = a.hitFlash > 0 ? "#ffbbbb" : "#5a3b22";
+  ctx.beginPath(); ctx.ellipse(a.x, a.y, a.r, a.r * 0.78, 0, 0, Math.PI * 2); ctx.fill(); // 身體
+  ctx.beginPath(); ctx.arc(a.x + a.r * 0.72, a.y - a.r * 0.35, a.r * 0.5, 0, Math.PI * 2); ctx.fill(); // 頭
+  ctx.beginPath(); ctx.arc(a.x + a.r * 0.45, a.y - a.r * 0.75, a.r * 0.18, 0, Math.PI * 2); ctx.fill(); // 耳
+  ctx.beginPath(); ctx.arc(a.x + a.r * 0.95, a.y - a.r * 0.65, a.r * 0.18, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#3a2716";
+  ctx.beginPath(); ctx.ellipse(a.x + a.r * 1.05, a.y - a.r * 0.25, a.r * 0.16, a.r * 0.12, 0, 0, Math.PI * 2); ctx.fill(); // 鼻
+  drawEyes(a, a.r * 1.0, face);
+}
+
+function drawEyes(a, fx, face) {
+  var ex = a.x + a.r * (face === undefined ? 0.9 : Math.cos(face) * 0.8);
+  var ey = a.y - a.r * 0.35;
+  if (a.angry) {
+    ctx.fillStyle = "#ff2b2b";
+    ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillStyle = "#222";
+    ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawPlayer() {
+  var blink = player.invuln > 0 && Math.floor(player.invuln * 10) % 2 === 0;
+  if (blink) ctx.globalAlpha = 0.4;
+  // 身體
+  ctx.fillStyle = "#2f6f4f";
+  ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+  // 臉
+  ctx.fillStyle = "#e8b98a";
+  ctx.beginPath(); ctx.arc(player.x, player.y - 4, player.r * 0.62, 0, Math.PI * 2); ctx.fill();
+  // 帽子
+  ctx.fillStyle = "#7a4f26";
+  ctx.beginPath(); ctx.ellipse(player.x, player.y - 10, player.r * 0.85, player.r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(player.x, player.y - 14, player.r * 0.5, player.r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+  // 槍管指向滑鼠
+  var ang = Math.atan2(aim.y - player.y, aim.x - player.x);
+  var g = GUNS[player.gun];
+  ctx.strokeStyle = "#2b2b2b";
+  ctx.lineWidth = g.dmg >= 6 ? 8 : (g.dmg >= 3 ? 6 : 4);
+  ctx.beginPath();
+  ctx.moveTo(player.x + Math.cos(ang) * 10, player.y + Math.sin(ang) * 10);
+  ctx.lineTo(player.x + Math.cos(ang) * 30, player.y + Math.sin(ang) * 30);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawBullets() {
+  ctx.fillStyle = "#ffd54a";
+  for (var i = 0; i < bullets.length; i++) {
+    var b = bullets[i];
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawFloats() {
+  ctx.font = "bold 16px 'Microsoft JhengHei', sans-serif";
+  ctx.textAlign = "center";
+  for (var i = 0; i < floats.length; i++) {
+    var f = floats[i];
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "left";
+}
+
+function drawHUD() {
+  // 血（三顆心）
+  var i;
+  for (i = 0; i < player.maxHp; i++) {
+    ctx.fillStyle = i < player.hp ? "#e04040" : "#6a5555";
+    drawHeart(24 + i * 30, 24, 10);
+  }
+  // 錢幣與槍
+  ctx.font = "bold 18px 'Microsoft JhengHei', sans-serif";
+  ctx.fillStyle = "#ffe27a";
+  ctx.fillText("$" + player.money, 24, 60);
+  ctx.fillStyle = "#e8f0d8";
+  ctx.fillText("現用：" + GUNS[player.gun].name + "（傷害 " + GUNS[player.gun].dmg + "）", 24, 84);
+  ctx.textAlign = "right";
+  ctx.fillText("獵物：" + player.kills, W - 24, 40);
+  ctx.fillText("B 開商店", W - 24, 66);
+  ctx.textAlign = "left";
+}
+
+function drawHeart(x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.35);
+  ctx.bezierCurveTo(x, y - s * 0.35, x - s, y - s * 0.35, x - s, y + s * 0.35);
+  ctx.bezierCurveTo(x - s, y + s, x, y + s * 1.15, x, y + s * 1.5);
+  ctx.bezierCurveTo(x, y + s * 1.15, x + s, y + s, x + s, y + s * 0.35);
+  ctx.bezierCurveTo(x + s, y - s * 0.35, x, y - s * 0.35, x, y + s * 0.35);
+  ctx.fill();
+}
+
+function render() {
+  drawBackground();
+  var i;
+  for (i = 0; i < animals.length; i++) {
+    var a = animals[i];
+    if (a.kind === "rabbit") drawRabbit(a);
+    else if (a.kind === "deer") drawDeer(a);
+    else drawBear(a);
+    // 血條
+    if (a.hp < a.maxhp) {
+      ctx.fillStyle = "#331111";
+      ctx.fillRect(a.x - 20, a.y - a.r - 12, 40, 5);
+      ctx.fillStyle = "#6ce05a";
+      ctx.fillRect(a.x - 20, a.y - a.r - 12, 40 * (a.hp / a.maxhp), 5);
+    }
+  }
+  drawPlayer();
+  drawBullets();
+  drawFloats();
+  drawHUD();
+}
+
+window.addEventListener("pagehide", function () {
+  if (state === "playing" || state === "shop") track("離開", { 狀態: state });
+});
+
+// ---------- 主迴圈 ----------
+var lastTime = 0;
+function loop(t) {
+  var dt = Math.min(0.05, (t - lastTime) / 1000 || 0);
+  lastTime = t;
+  if (state === "playing") update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+resetGame();
+makeTrees();
+titleOverlay.style.display = "flex";
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
